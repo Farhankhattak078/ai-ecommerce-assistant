@@ -1,43 +1,44 @@
-# 💬 e-commerce chatbot (Gen AI RAG project using LLama3.3 and GROQ)
+# AI E-Commerce Assistant
 
-This is POC of an intelligent chatbot tailored for an e-commerce platform, enabling seamless user interactions by accurately identifying the intent behind user queries. It leverages real-time access to the platform's database, allowing it to provide precise and up-to-date responses.
+A Streamlit prototype that routes shopping questions to the right source: policy FAQs, a local product catalog, or small talk.
 
-Folder structure
-1. app: All the code for chatbot
-2. web-scraping: Code to scrap e-commerce website 
+| Route | What it does | Try asking |
+|---|---|---|
+| FAQ | Retrieves related FAQ entries from ChromaDB and uses them as context for the reply. | “How do I return an item?” |
+| Catalog | Generates a SQLite query over a local product snapshot and summarizes matching rows. | “Show me Nike shoes under ₹3,000.” |
+| Small talk | Handles basic conversational questions. | “What can you do?” |
 
-This chatbot currently supports two intents:
+![Screenshot of the shopping assistant](app/resources/product-ss.png)
 
-- **faq**: Triggered when users ask questions related to the platform's policies or general information. eg. Is online payment available?
-- **sql**: Activated when users request product listings or information based on real-time database queries. eg. Show me all nike shoes below Rs. 3000.
+## Run locally
 
+From the repository root, install the dependencies:
 
-![product screenshot](app/resources/product-ss.png)
+```bash
+python -m pip install -r requirements.txt
+```
 
+Create a local `.env` file in the repository root:
+
+```dotenv
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=your_supported_groq_model_id
+```
+
+The FAQ route currently selects its model separately in `app/faq.py`. The first run may download the local embedding model. Never commit your `.env` file.
+
+```bash
+python -m streamlit run main.py
+```
 
 ## Architecture
-![architecture diagram of the e-commerce chatbot](app/resources/architecture-diagram.png)
 
+Streamlit → semantic router → FAQ retrieval (ChromaDB), Text-to-SQL (SQLite), or small talk → response.
 
-### Set-up & Execution
+![Architecture of the shopping assistant](app/resources/architecture-diagram.png)
 
-1. Run the following command to install all dependencies. 
+## Evaluation and limits
 
-    ```bash
-    pip install -r app/requirements.txt
-    ```
+This is a local proof of concept. Catalog prices come from a snapshot, not a live retailer feed. There is no published accuracy or latency benchmark yet. Before a public deployment, restrict catalog queries to read-only access and validate them outside the model.
 
-1. Inside app folder, create a .env file with your GROQ credentials as follows:
-    ```text
-    GROQ_MODEL=<Add the model name, e.g. llama-3.3-70b-versatile>
-    GROQ_API_KEY=<Add your groq api key here>
-    ```
-
-1. Run the streamlit app by running the following command.
-
-    ```bash
-    streamlit run app/main.py
-    ```
-
----
-
+For an initial evaluation, use labeled FAQ, catalog, small-talk, and unsupported requests. Record route match, whether each answer is supported by the relevant FAQ or catalog row, and whether the assistant abstains when evidence is missing.
